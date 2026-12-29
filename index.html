@@ -1,97 +1,1241 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>私のシンプルなプロフィール - zzZundaStory</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            margin: 40px;
-            background-color: #f4f4f4;
-            color: #333;
-            line-height: 1.6;
-        }
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: #fff;
-            padding: 20px 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #007bff;
-        }
-        ul {
-            list-style: none;
-            padding: 0;
-        }
-        li {
-            margin-bottom: 10px;
-        }
-        a {
-            color: #007bff;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-        .note {
-            font-size: 0.9em;
-            color: #666;
-            margin-top: 20px;
-            border-top: 1px solid #eee;
-            padding-top: 15px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>my Sora2 legacy — zzZundaStory</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #121212;
+    --pill: #1f1f1f;
+    --pill-hover: #2a2a2a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f5f5f5;
+    --text-muted: #8e8e93;
+    --heart: #ff4558;
+    --radius: 6px;
+    --gap: 3px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  img { display: block; width: 100%; height: 100%; }
+  :focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 2px; }
+
+  /* ================= Top Bar (Sora2 style) ================= */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    position: relative;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-right: 4px;
+    text-decoration: none;
+    user-select: none;
+    transition: opacity 0.15s;
+  }
+  .brand-title:hover { opacity: 0.88; }
+  .brand-title::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(28, 28, 30, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 40;
+  }
+  .brand-title:hover::after,
+  .brand-title:focus-visible::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tab {
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-pressed="true"] {
+    background: var(--pill);
+    color: var(--text);
+  }
+
+  .search-wrap {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 200px;
+    max-width: 340px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    transition: border-color 0.15s;
+  }
+  .search-wrap:focus-within {
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .search-wrap svg {
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .search-wrap input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13.5px;
+  }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+
+  .clear-btn {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+    display: none;
+  }
+  .clear-btn.visible { display: inline-block; }
+  .clear-btn:hover { color: var(--text); }
+
+  .count-badge {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .local-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .tool-pill svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .tool-pill:hover {
+    background: var(--pill);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+  .tool-pill.reset-local {
+    display: none;
+    background: var(--pill);
+    color: var(--text);
+  }
+  .tool-pill.reset-local.visible { display: inline-flex; }
+
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .drop-overlay.visible { display: flex; }
+  .drop-box {
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 18px;
+    padding: 36px 48px;
+    text-align: center;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .drop-box span {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  /* ================= Tight Thumbnail Grid ================= */
+  main {
+    padding: 0 var(--gap) 40px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--gap);
+  }
+  @media (min-width: 680px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1080px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .card {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    background: #141414;
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card img {
+    object-fit: cover;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  @media (hover: hover) {
+    .card:hover img { transform: scale(1.03); }
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 36%;
+    background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0));
+    pointer-events: none;
+  }
+
+  .card-meta {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    pointer-events: none;
+  }
+
+  .heart-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .heart-chip svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+  }
+  .heart-chip.liked svg {
+    fill: var(--heart);
+    stroke: var(--heart);
+  }
+
+  .dur-chip {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 80px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* ================= Modal Player (Sora2 Vertical Stage) ================= */
+  dialog.player-modal {
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    color: var(--text);
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  dialog.player-modal::backdrop {
+    background: rgba(0, 0, 0, 0.94);
+    backdrop-filter: blur(10px);
+  }
+
+  .player-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+    gap: 12px;
+    position: relative;
+  }
+
+  .back-pill {
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(36, 36, 38, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .back-pill:hover { background: rgba(54, 54, 58, 0.96); }
+
+  .player-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .stage-card {
+    position: relative;
+    height: 100%;
+    max-height: calc(100dvh - 84px);
+    aspect-ratio: 9 / 16;
+    max-width: calc(100vw - 92px);
+    background: #0a0a0a;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 44px rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stage-card video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+  .stage-card.slide-next video { animation: slideFromBottom 0.22s ease-out; }
+  .stage-card.slide-prev video { animation: slideFromTop 0.22s ease-out; }
+  @keyframes slideFromBottom {
+    from { opacity: 0.35; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideFromTop {
+    from { opacity: 0.35; transform: translateY(-28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Prompt drawer (shown only when Prompt button is toggled) */
+  .prompt-sheet {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 6;
+    max-height: 62%;
+    background: rgba(14, 14, 16, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 14px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform: translateY(105%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.2s ease;
+  }
+  .prompt-sheet.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .prompt-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .prompt-sheet-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: none;
+  }
+  .mini-pill:hover { background: var(--pill-hover); }
+  .prompt-sheet-body {
+    overflow-y: auto;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #f0f0f2;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .prompt-sheet-body.empty { color: var(--text-muted); font-style: italic; }
+
+  /* Right-side vertical action rail (Sora2 style) */
+  .action-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 10px;
+    flex-shrink: 0;
+    width: 56px;
+  }
+
+  .rail-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 11.5px;
+    font-weight: 500;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .rail-btn:hover { opacity: 1; transform: scale(1.06); }
+  .rail-btn:disabled { opacity: 0.28; cursor: default; transform: none; }
+  .rail-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rail-btn.liked { color: var(--heart); }
+  .rail-btn.liked svg { fill: var(--heart); stroke: var(--heart); }
+  .rail-btn.active { color: #ffffff; }
+  .rail-btn.active .rail-icon-ring {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .rail-icon-ring {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .rail-btn:hover .rail-icon-ring {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .rail-nav-sep {
+    width: 22px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 2px 0;
+  }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>私のシンプルなプロフィール - zzZundaStory</h1>
-        <p>こんにちは！これはCloudflare Pagesで作成した私の創作サイトです。</p>
-        <ul>
-            <li><strong>名前:</strong> zzZundamon</li>
-            <li><strong>こだわり:</strong> ずんだもん</li>
-            <li><strong>好きなこと:</strong> きまま生活</li>
-            <li><strong>一言:</strong> 適度に緊張感をもってコンテンツ制作がんばります！</li>
-            <li><a href="https://sora.chatgpt.com/profile/zzzundamon" target="_blank">私のSora2アカウントです。</a> (個別動画は誰でもみれますが、Profileの閲覧にはsora.chatgptでのログインが必要になります)</li>
-        </ul>
 
-        <hr> <!-- 区切り線 -->
+<header class="topbar">
+  <a class="brand-title" href="profile.html" data-tip="Author's homepage ↑" aria-label="Author's homepage">my Sora2 legacy</a>
+  <nav class="tabs" aria-label="Sort">
+    <button type="button" class="tab" id="tab-top" aria-pressed="false">Top</button>
+    <button type="button" class="tab" id="tab-recent" aria-pressed="true">Recent</button>
+  </nav>
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input type="search" id="search-input" placeholder="Prompt, date..." autocomplete="off" aria-label="Search videos">
+    <button type="button" class="clear-btn" id="clear-btn" aria-label="Clear search">&times;</button>
+  </div>
+  <span class="count-badge" id="count-badge">0</span>
+  <div class="local-tools">
+    <button type="button" class="tool-pill" id="btn-open-folder" title="ローカルフォルダを開く（動画ファイルはドラッグ＆ドロップでも可）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+      </svg>
+      <span>Your local file viewer</span>
+    </button>
+    <button type="button" class="tool-pill reset-local" id="btn-reset-local" title="元のアーカイブに戻る">Reset</button>
+  </div>
+  <input type="file" id="input-folder" webkitdirectory directory multiple hidden>
+</header>
 
-        <h2>私の創作活動について</h2>
-        <p>これまでに**約250本**のショート動画を作成してきました。これらの作品は、私の創作の基盤となっています。</p>
-        <p>インデックスを付けたり、ずんだもん指数を表示させてみやすくしたいです。</p>
+<div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+  <div class="drop-box">
+    Drop folder or video files
+    <span>ブラウザ内のみで表示されます（サーバーには送信されません）</span>
+  </div>
+</div>
 
+<main>
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
 
-        <h3>ストーリーを紡ぐ原点</h3>
-        <p>部隊がジャングルの奥地で物資が補給され続けるという、この動画から新しい物語を紡いでいきたいと考えています。<br>
-            
-</br>
-        まめ部隊: <a href="https://sora.chatgpt.com/p/s_691402efab708191a86b2602a89f276a" target="_blank">Sora AI Story Start</a></p>
-    <video 
-        <video 
-        src="https://pub-da1dd7c4a83f48b4bc6da89b03cecb42.r2.dev/19700121_1841_691402efab708191a86b2602a89f276a.mp4" 
-        width="300" 
-        autoplay 
-        loop 
-        playsinline
-        controls> <!-- controls属性を追加すると、再生/一時停止、音量などのUIが表示されます -->
-    </video>
-        <h3>モチベーションの源</h3>
-        <p>これまでずんだもん作品を見て補給ばかりでしたが、想像や妄想が簡単に動画化できるツールの登場で供給もできるようになりました。<br>
-        <a href="https://sora.chatgpt.com/p/s_68e9dc615b1481918859f488751ddcaf" target="_blank">Sora AI Motivation Origin</a></p>
+<dialog class="player-modal" id="modal">
+  <div class="player-wrap" id="player-wrap">
+    <button type="button" class="back-pill" id="btn-close">Back to search</button>
+    <div class="player-row">
+      <div class="stage-card" id="stage-card">
+        <div id="stage" style="width:100%;height:100%"></div>
+        <div class="prompt-sheet" id="prompt-sheet" aria-hidden="true">
+          <div class="prompt-sheet-head">
+            <span>Prompt</span>
+            <div class="prompt-sheet-actions">
+              <button type="button" class="mini-pill" id="btn-copy-prompt">Copy</button>
+              <button type="button" class="mini-pill" id="btn-close-prompt">Close</button>
+            </div>
+          </div>
+          <div class="prompt-sheet-body" id="modal-prompt"></div>
+        </div>
+      </div>
 
-        <hr> <!-- 区切り線 -->
+      <aside class="action-rail" aria-label="Video actions">
+        <button type="button" class="rail-btn" id="btn-like" aria-label="Like">
+          <span class="rail-icon-ring">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>
+          </span>
+          <span id="modal-likes">Like</span>
+        </button>
 
-        <h2>リンク</h2>
-        <p>他のソーシャルメディアや関連リンクはこちらでまとめています。</p>
-        <p><a href="https://linktr.ee/zzzundamon" target="_blank">私のLinktreeを見る</a></p>
-        <hr>
-        <p>Zundamon is a character developed by SSS LLC.
-VOICEVOX: ずんだもん (Zundamon)</p>
-
+        <button type="button" class="rail-btn" id="btn-prompt" aria-label="Prompt" aria-pressed="false">
+          <span class="rail-icon-ring">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </span>
+          <span>Prompt</span>
+        </button>
+      </aside>
     </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const LIKE_STORAGE_KEY = "sora2_local_likes_v1";
+  const grid = document.getElementById("grid");
+  const searchInput = document.getElementById("search-input");
+  const clearBtn = document.getElementById("clear-btn");
+  const countBadge = document.getElementById("count-badge");
+  const tabTop = document.getElementById("tab-top");
+  const tabRecent = document.getElementById("tab-recent");
+  const btnOpenFolder = document.getElementById("btn-open-folder");
+  const btnResetLocal = document.getElementById("btn-reset-local");
+  const inputFolder = document.getElementById("input-folder");
+  const dropOverlay = document.getElementById("drop-overlay");
+
+  const modal = document.getElementById("modal");
+  const playerWrap = document.getElementById("player-wrap");
+  const stageCard = document.getElementById("stage-card");
+  const stage = document.getElementById("stage");
+  const modalPrompt = document.getElementById("modal-prompt");
+  const promptSheet = document.getElementById("prompt-sheet");
+  const btnPrompt = document.getElementById("btn-prompt");
+  const btnCopyPrompt = document.getElementById("btn-copy-prompt");
+  const btnClosePrompt = document.getElementById("btn-close-prompt");
+  const modalLikes = document.getElementById("modal-likes");
+  const btnLike = document.getElementById("btn-like");
+  const btnClose = document.getElementById("btn-close");
+
+  let archiveVideos = [];
+  let allVideos = [];
+  let filtered = [];
+  let videoBase = "/videos/";
+  let posterBase = "posters/";
+  let mode = "recent"; // "recent" | "top"
+  let query = "";
+  let currentIndex = -1;
+  let promptOpen = false;
+  let isLocalMode = false;
+  let localObjectUrls = [];
+
+  // ローカル動画サムネ生成（画面に入ったカードだけ最大2並列で軽量抽出）
+  let thumbQueue = [];
+  let thumbActive = 0;
+  const THUMB_CONCURRENCY = 2;
+  let thumbObserver = null;
+
+  function revokeLocalUrls() {
+    thumbQueue = [];
+    if (thumbObserver) {
+      thumbObserver.disconnect();
+      thumbObserver = null;
+    }
+    for (const u of localObjectUrls) {
+      try { URL.revokeObjectURL(u); } catch {}
+    }
+    localObjectUrls = [];
+  }
+
+  function makeLocalThumb(videoItem, imgEl) {
+    return new Promise((resolve) => {
+      if (videoItem._posterUrl) {
+        imgEl.src = videoItem._posterUrl;
+        resolve();
+        return;
+      }
+      const vidUrl = videoItem._videoUrl || URL.createObjectURL(videoItem._file);
+      if (!videoItem._videoUrl) {
+        videoItem._videoUrl = vidUrl;
+        localObjectUrls.push(vidUrl);
+      }
+
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "metadata";
+      let done = false;
+
+      const finish = () => {
+        if (done) return;
+        done = true;
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+        resolve();
+      };
+
+      const timer = setTimeout(finish, 4000);
+
+      v.addEventListener("loadeddata", () => {
+        const targetTime = Number.isFinite(v.duration) && v.duration > 0.6 ? 0.5 : 0;
+        if (targetTime > 0) {
+          v.currentTime = targetTime;
+        } else {
+          capture();
+        }
+      }, { once: true });
+
+      v.addEventListener("seeked", capture, { once: true });
+      v.addEventListener("error", () => { clearTimeout(timer); finish(); }, { once: true });
+
+      function capture() {
+        clearTimeout(timer);
+        try {
+          if (v.videoWidth > 0 && v.videoHeight > 0) {
+            const w = 360;
+            const h = Math.max(1, Math.round((v.videoHeight / v.videoWidth) * w));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(v, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const url = URL.createObjectURL(blob);
+                localObjectUrls.push(url);
+                videoItem._posterUrl = url;
+                imgEl.src = url;
+              }
+              finish();
+            }, "image/jpeg", 0.78);
+            return;
+          }
+        } catch {}
+        finish();
+      }
+
+      v.src = vidUrl;
+    });
+  }
+
+  function pumpThumbQueue() {
+    while (thumbActive < THUMB_CONCURRENCY && thumbQueue.length > 0) {
+      const job = thumbQueue.shift();
+      if (!job.img.isConnected) continue;
+      thumbActive++;
+      makeLocalThumb(job.item, job.img).finally(() => {
+        thumbActive--;
+        pumpThumbQueue();
+      });
+    }
+  }
+
+  function parseLocalTxt(text) {
+    const meta = { date: "", duration: "", prompt: "" };
+    const parts = text.split(/──\s*Prompt\s*─+/);
+    const header = parts[0] || "";
+    if (parts.length > 1) meta.prompt = parts.slice(1).join("").trim();
+    for (const line of header.split(/\r?\n/)) {
+      const idx = line.indexOf(":");
+      if (idx === -1) continue;
+      const k = line.slice(0, idx).trim().toLowerCase();
+      const val = line.slice(idx + 1).trim();
+      if (k === "date") meta.date = val;
+      else if (k === "duration") meta.duration = val;
+    }
+    if (!meta.prompt && parts.length === 1) {
+      meta.prompt = text.trim();
+    }
+    return meta;
+  }
+
+  function baseStem(name) {
+    return name.replace(/\.[^.]+$/, "");
+  }
+
+  async function loadLocalFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const videoRe = /\.(mp4|webm|mov|m4v)$/i;
+    const videoFiles = files.filter((f) => videoRe.test(f.name) || (f.type && f.type.startsWith("video/")));
+    if (videoFiles.length === 0) return;
+
+    // 同名 .txt があればマップ化
+    const txtMap = new Map();
+    for (const f of files) {
+      if (/\.txt$/i.test(f.name)) {
+        const key = (f.webkitRelativePath || f.name).replace(/\.txt$/i, "");
+        txtMap.set(key, f);
+        txtMap.set(baseStem(f.name), f);
+      }
+    }
+
+    closeModal();
+    revokeLocalUrls();
+
+    const items = await Promise.all(videoFiles.map(async (f) => {
+      const relKey = (f.webkitRelativePath || f.name).replace(/\.[^.]+$/, "");
+      const txtFile = txtMap.get(relKey) || txtMap.get(baseStem(f.name));
+      let meta = { date: "", duration: "", prompt: "" };
+      if (txtFile) {
+        try {
+          meta = parseLocalTxt(await txtFile.text());
+        } catch {}
+      }
+      let dateStr = meta.date;
+      if (!dateStr) {
+        const m = f.name.match(/(\d{4}-\d{2}-\d{2})/);
+        if (m) dateStr = m[1];
+        else if (f.lastModified) {
+          const d = new Date(f.lastModified);
+          dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+      }
+      return {
+        id: baseStem(f.name),
+        filename: f.name,
+        poster: "",
+        date: dateStr,
+        mtime: Math.floor((f.lastModified || 0) / 1000),
+        duration: meta.duration,
+        prompt: meta.prompt,
+        likes: 0,
+        tags: [],
+        _isLocal: true,
+        _file: f,
+        _videoUrl: "",
+        _posterUrl: "",
+      };
+    }));
+
+    isLocalMode = true;
+    btnResetLocal.classList.add("visible");
+    allVideos = items;
+    applyFilterAndSort();
+  }
+
+  async function collectDroppedFiles(dataTransfer) {
+    const out = [];
+    const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
+    const entries = items
+      .map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+      .filter(Boolean);
+
+    if (entries.length === 0) {
+      return Array.from(dataTransfer.files || []);
+    }
+
+    async function walk(entry) {
+      if (entry.isFile) {
+        await new Promise((res) => {
+          entry.file((file) => { out.push(file); res(); }, () => res());
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        while (true) {
+          const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
+          if (!batch || batch.length === 0) break;
+          for (const child of batch) await walk(child);
+        }
+      }
+    }
+
+    for (const entry of entries) await walk(entry);
+    return out;
+  }
+
+  function loadLocalLikes() {
+    try {
+      return JSON.parse(localStorage.getItem(LIKE_STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+  const localLikes = loadLocalLikes();
+
+  function saveLocalLikes() {
+    try {
+      localStorage.setItem(LIKE_STORAGE_KEY, JSON.stringify(localLikes));
+    } catch {}
+  }
+
+  function getLikes(v) {
+    const base = Number(v.likes) || 0;
+    const extra = Number(localLikes[v.filename]) || 0;
+    return base + extra;
+  }
+
+  function isLiked(v) {
+    return (Number(localLikes[v.filename]) || 0) > 0;
+  }
+
+  function applyFilterAndSort() {
+    const q = query.trim().toLowerCase();
+    filtered = allVideos.filter((v) => {
+      if (!q) return true;
+      const hay = `${v.prompt || ""} ${v.date || ""} ${v.id || ""} ${(v.tags || []).join(" ")}`.toLowerCase();
+      return q.split(/\s+/).every((token) => hay.includes(token));
+    });
+
+    if (mode === "top") {
+      filtered.sort((a, b) => {
+        const diff = getLikes(b) - getLikes(a);
+        if (diff !== 0) return diff;
+        return (b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0);
+      });
+    } else {
+      filtered.sort((a, b) => {
+        return (b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0);
+      });
+    }
+
+    renderGrid();
+  }
+
+  const HEART_SVG = `<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>`;
+
+  function renderGrid() {
+    if (thumbObserver) {
+      thumbObserver.disconnect();
+      thumbObserver = null;
+    }
+    thumbQueue = [];
+
+    countBadge.textContent = query.trim()
+      ? `${filtered.length} / ${allVideos.length}`
+      : `${allVideos.length}`;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-state">一致する動画が見つかりません</div>`;
+      return;
+    }
+
+    if (isLocalMode && "IntersectionObserver" in window) {
+      thumbObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const img = entry.target;
+          thumbObserver.unobserve(img);
+          const item = img._videoItem;
+          if (!item) continue;
+          if (item._posterUrl) {
+            img.src = item._posterUrl;
+          } else {
+            thumbQueue.push({ item, img });
+            pumpThumbQueue();
+          }
+        }
+      }, { rootMargin: "300px 0px" });
+    }
+
+    const frag = document.createDocumentFragment();
+    filtered.forEach((v, i) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", v.prompt ? v.prompt.slice(0, 60) : v.filename);
+
+      if (v._isLocal) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.decoding = "async";
+        if (v._posterUrl) {
+          img.src = v._posterUrl;
+        } else if (thumbObserver) {
+          img._videoItem = v;
+          thumbObserver.observe(img);
+        } else {
+          thumbQueue.push({ item: v, img });
+          pumpThumbQueue();
+        }
+        card.appendChild(img);
+      } else if (v.poster) {
+        const img = document.createElement("img");
+        img.src = posterBase + encodeURIComponent(v.poster);
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        card.appendChild(img);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      const likes = getLikes(v);
+      const likedCls = isLiked(v) ? " liked" : "";
+      meta.innerHTML = `
+        <span class="heart-chip${likedCls}">${HEART_SVG}<span>${likes}</span></span>
+        ${v.duration ? `<span class="dur-chip">${v.duration}</span>` : ""}
+      `;
+      card.appendChild(meta);
+
+      card.addEventListener("click", () => openModal(i));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal(i);
+        }
+      });
+      frag.appendChild(card);
+    });
+
+    grid.innerHTML = "";
+    grid.appendChild(frag);
+  }
+
+  function setPromptOpen(open) {
+    promptOpen = open;
+    promptSheet.classList.toggle("open", open);
+    promptSheet.setAttribute("aria-hidden", String(!open));
+    btnPrompt.classList.toggle("active", open);
+    btnPrompt.setAttribute("aria-pressed", String(open));
+  }
+
+  function destroyVideo() {
+    const old = stage.querySelector("video");
+    if (old) {
+      old.pause();
+      old.removeAttribute("src");
+      old.load();
+      old.remove();
+    }
+  }
+
+  function openModal(idx, dir = 0) {
+    if (idx < 0 || idx >= filtered.length) return;
+    currentIndex = idx;
+    const v = filtered[idx];
+
+    setPromptOpen(false);
+    destroyVideo();
+
+    stageCard.classList.remove("slide-next", "slide-prev");
+    if (dir > 0) {
+      void stageCard.offsetWidth;
+      stageCard.classList.add("slide-next");
+    } else if (dir < 0) {
+      void stageCard.offsetWidth;
+      stageCard.classList.add("slide-prev");
+    }
+
+    const video = document.createElement("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.preload = "metadata";
+    video.autoplay = true;
+    if (v._isLocal) {
+      if (!v._videoUrl) {
+        v._videoUrl = URL.createObjectURL(v._file);
+        localObjectUrls.push(v._videoUrl);
+      }
+      if (v._posterUrl) video.poster = v._posterUrl;
+      video.src = v._videoUrl;
+    } else {
+      if (v.poster) video.poster = posterBase + encodeURIComponent(v.poster);
+      video.src = videoBase + encodeURIComponent(v.filename);
+    }
+    stage.appendChild(video);
+
+    modalPrompt.textContent = v.prompt || "（プロンプトなし）";
+    modalPrompt.classList.toggle("empty", !v.prompt);
+    btnCopyPrompt.textContent = "Copy";
+    updateModalLikeUI(v);
+
+    if (!modal.open) modal.showModal();
+  }
+
+  function stepVideo(delta) {
+    const nextIdx = currentIndex + delta;
+    if (nextIdx >= 0 && nextIdx < filtered.length) {
+      openModal(nextIdx, delta);
+    }
+  }
+
+  function updateModalLikeUI(v) {
+    const n = getLikes(v);
+    modalLikes.textContent = n > 0 ? String(n) : "Like";
+    btnLike.classList.toggle("liked", isLiked(v));
+  }
+
+  function closeModal() {
+    setPromptOpen(false);
+    destroyVideo();
+    if (modal.open) modal.close();
+  }
+
+  tabTop.addEventListener("click", () => {
+    mode = "top";
+    tabTop.setAttribute("aria-pressed", "true");
+    tabRecent.setAttribute("aria-pressed", "false");
+    applyFilterAndSort();
+  });
+
+  tabRecent.addEventListener("click", () => {
+    mode = "recent";
+    tabRecent.setAttribute("aria-pressed", "true");
+    tabTop.setAttribute("aria-pressed", "false");
+    applyFilterAndSort();
+  });
+
+  let searchTimer = null;
+  searchInput.addEventListener("input", () => {
+    query = searchInput.value;
+    clearBtn.classList.toggle("visible", query.length > 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilterAndSort, 120);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    query = "";
+    clearBtn.classList.remove("visible");
+    applyFilterAndSort();
+    searchInput.focus();
+  });
+
+  btnLike.addEventListener("click", () => {
+    if (currentIndex < 0) return;
+    const v = filtered[currentIndex];
+    localLikes[v.filename] = (Number(localLikes[v.filename]) || 0) > 0 ? 0 : 1;
+    saveLocalLikes();
+    updateModalLikeUI(v);
+    renderGrid();
+  });
+
+  btnPrompt.addEventListener("click", () => setPromptOpen(!promptOpen));
+  btnClosePrompt.addEventListener("click", () => setPromptOpen(false));
+  btnCopyPrompt.addEventListener("click", async () => {
+    if (currentIndex < 0) return;
+    const text = filtered[currentIndex].prompt || "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      btnCopyPrompt.textContent = "Copied!";
+      setTimeout(() => { btnCopyPrompt.textContent = "Copy"; }, 1200);
+    } catch {}
+  });
+
+  btnClose.addEventListener("click", closeModal);
+
+  // マウスホイールで前後動画へ切り替え（Prompt本文スクロール時は除外）
+  let wheelLockUntil = 0;
+  modal.addEventListener("wheel", (e) => {
+    if (!modal.open) return;
+    if (promptOpen && promptSheet.contains(e.target)) return;
+    if (Math.abs(e.deltaY) < 18) return;
+    e.preventDefault();
+    const now = Date.now();
+    if (now < wheelLockUntil) return;
+    wheelLockUntil = now + 380;
+    stepVideo(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+
+  // 縦スワイプで前後動画へ切り替え（Prompt本文スクロール時は除外）
+  let touchStartY = null;
+  let touchStartX = null;
+  modal.addEventListener("touchstart", (e) => {
+    if (!modal.open || e.touches.length !== 1) return;
+    if (promptOpen && promptSheet.contains(e.target)) {
+      touchStartY = null;
+      return;
+    }
+    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  modal.addEventListener("touchend", (e) => {
+    if (!modal.open || touchStartY === null || e.changedTouches.length !== 1) return;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartY = null;
+    touchStartX = null;
+    if (Math.abs(dy) >= 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      // 上スワイプ(dy < 0)で次へ、下スワイプ(dy > 0)で前へ
+      stepVideo(dy < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  playerWrap.addEventListener("click", (e) => {
+    if (e.target === playerWrap) closeModal();
+  });
+  modal.addEventListener("close", () => {
+    setPromptOpen(false);
+    destroyVideo();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!modal.open) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") stepVideo(-1);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") stepVideo(1);
+    if (e.key === "p" || e.key === "P") setPromptOpen(!promptOpen);
+  });
+
+  btnOpenFolder.addEventListener("click", () => {
+    inputFolder.value = "";
+    inputFolder.click();
+  });
+  inputFolder.addEventListener("change", () => loadLocalFiles(inputFolder.files));
+
+  btnResetLocal.addEventListener("click", () => {
+    closeModal();
+    revokeLocalUrls();
+    isLocalMode = false;
+    btnResetLocal.classList.remove("visible");
+    allVideos = archiveVideos;
+    applyFilterAndSort();
+  });
+
+  // 画面全体へのドラッグ＆ドロップ対応（フォルダも複数動画もOK）
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+    dragDepth++;
+    dropOverlay.classList.add("visible");
+  });
+  window.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.classList.remove("visible");
+  });
+  window.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove("visible");
+    if (!e.dataTransfer) return;
+    const files = await collectDroppedFiles(e.dataTransfer);
+    await loadLocalFiles(files);
+  });
+
+  async function init() {
+    try {
+      const res = await fetch("videos.json", { cache: "no-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      videoBase = data.videoBase || "/videos/";
+      posterBase = data.posterBase || "posters/";
+      archiveVideos = data.videos || [];
+      allVideos = archiveVideos;
+      applyFilterAndSort();
+    } catch (err) {
+      grid.innerHTML = `<div class="empty-state">videos.json を読み込めませんでした。<br>右上の「Folder」「Files」またはドラッグ＆ドロップでローカル動画を開けます。</div>`;
+    }
+  }
+
+  init();
+})();
+</script>
 </body>
 </html>

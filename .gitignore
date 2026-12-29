@@ -1,0 +1,7 @@
+# 重い動画ファイルを誤って GitHub / Pages に上げないためのガード
+*.mp4
+*.mov
+*.webm
+*.mkv
+.DS_Store
+Thumbs.db
