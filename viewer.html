@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Your local folder viewer — zzZundaStory</title>
+<meta name="description" content="手元の動画をSora2風に眺めるビューワ。動画は送信されません。 / Browse your own videos, Sora2-style. Nothing is sent anywhere.">
+<!-- このページからの通信を止める設定。動画はブラウザの外に出ない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<script>
+(function(){
+  var ok={ja:1,en:1},l=new URLSearchParams(location.search).get('lang');
+  if(!ok[l]){try{l=localStorage.getItem('zzz_lang')}catch(e){}}
+  if(!ok[l])l=/^ja/i.test(navigator.language||'')?'ja':'en';
+  document.documentElement.lang=l;document.documentElement.dataset.lang=l;
+})();
+</script>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #121212;
+    --pill: #1f1f1f;
+    --pill-hover: #2a2a2a;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f5f5f5;
+    --text-muted: #8e8e93;
+    --heart: #ff4558;
+    --radius: 6px;
+    --gap: 3px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  img { display: block; width: 100%; height: 100%; }
+  :focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 2px; }
+
+  /* ================= Top Bar (Sora2 style) ================= */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    position: relative;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-right: 4px;
+    text-decoration: none;
+    user-select: none;
+    transition: opacity 0.15s;
+  }
+  .brand-title:hover { opacity: 0.88; }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tab {
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-pressed="true"] {
+    background: var(--pill);
+    color: var(--text);
+  }
+
+  .search-wrap {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 200px;
+    max-width: 340px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    transition: border-color 0.15s;
+  }
+  .search-wrap:focus-within {
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .search-wrap svg {
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .search-wrap input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13.5px;
+  }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+
+  .clear-btn {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+    display: none;
+  }
+  .clear-btn.visible { display: inline-block; }
+  .clear-btn:hover { color: var(--text); }
+
+  .count-badge {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .local-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tool-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .tool-pill svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .tool-pill:hover {
+    background: var(--pill);
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .drop-overlay.visible { display: flex; }
+  .drop-box {
+    border: 2px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 18px;
+    padding: 36px 48px;
+    text-align: center;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .drop-box span {
+    display: block;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  /* ================= Tight Thumbnail Grid ================= */
+  main {
+    padding: 0 var(--gap) 40px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--gap);
+  }
+  @media (min-width: 680px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1080px) {
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .card {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    background: #141414;
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card img {
+    object-fit: cover;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  @media (hover: hover) {
+    .card:hover img { transform: scale(1.03); }
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 36%;
+    background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0));
+    pointer-events: none;
+  }
+
+  .card-meta {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+    pointer-events: none;
+  }
+
+  .heart-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .heart-chip svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+  }
+  .heart-chip.liked svg {
+    fill: var(--heart);
+    stroke: var(--heart);
+  }
+
+  .dur-chip {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 80px 16px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  /* ================= Modal Player (Sora2 Vertical Stage) ================= */
+  dialog.player-modal {
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    color: var(--text);
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  dialog.player-modal::backdrop {
+    background: rgba(0, 0, 0, 0.94);
+    backdrop-filter: blur(10px);
+  }
+
+  .player-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+    gap: 12px;
+    position: relative;
+  }
+
+  .back-pill {
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(36, 36, 38, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .back-pill:hover { background: rgba(54, 54, 58, 0.96); }
+
+  .player-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .stage-card {
+    position: relative;
+    height: 100%;
+    max-height: calc(100dvh - 84px);
+    aspect-ratio: 9 / 16;
+    max-width: calc(100vw - 92px);
+    background: #0a0a0a;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 44px rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stage-card video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #000;
+  }
+  .stage-card.slide-next video { animation: slideFromBottom 0.22s ease-out; }
+  .stage-card.slide-prev video { animation: slideFromTop 0.22s ease-out; }
+  @keyframes slideFromBottom {
+    from { opacity: 0.35; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideFromTop {
+    from { opacity: 0.35; transform: translateY(-28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Prompt drawer (shown only when Prompt button is toggled) */
+  .prompt-sheet {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 6;
+    max-height: 62%;
+    background: rgba(14, 14, 16, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 14px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform: translateY(105%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.22s ease, opacity 0.2s ease;
+  }
+  .prompt-sheet.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .prompt-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .prompt-sheet-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: none;
+  }
+  .mini-pill:hover { background: var(--pill-hover); }
+  .prompt-sheet-body {
+    overflow-y: auto;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #f0f0f2;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .prompt-sheet-body.empty { color: var(--text-muted); font-style: italic; }
+
+  /* Right-side vertical action rail (Sora2 style) */
+  .action-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 10px;
+    flex-shrink: 0;
+    width: 56px;
+  }
+
+  .rail-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 11.5px;
+    font-weight: 500;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .rail-btn:hover { opacity: 1; transform: scale(1.06); }
+  .rail-btn:disabled { opacity: 0.28; cursor: default; transform: none; }
+  .rail-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rail-btn.liked { color: var(--heart); }
+  .rail-btn.liked svg { fill: var(--heart); stroke: var(--heart); }
+  .rail-btn.active { color: #ffffff; }
+  .rail-btn.active .rail-icon-ring {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .rail-icon-ring {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .rail-btn:hover .rail-icon-ring {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .rail-nav-sep {
+    width: 22px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 2px 0;
+  }
+
+  /* ================= Cushion page ================= */
+  html[data-lang="ja"] [lang="en"].t, html[data-lang="en"] [lang="ja"].t { display: none; }
+  body.intro .viewing, body:not(.intro) .intro-only { display: none !important; }
+  .card { content-visibility: auto; }
+  .langs { margin-left: auto; display: flex; gap: 4px; }
+  .cushion { max-width: 680px; margin: 0 auto; padding: 28px 20px 72px; font-size: 16px; line-height: 1.8; }
+  .cushion h1 { font-size: clamp(25px, 6vw, 36px); line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
+  .cushion h2 { font-size: 20px; line-height: 1.5; margin: 44px 0 8px; text-wrap: balance; }
+  .cushion p { margin: 10px 0; color: #d2d2d6; }
+  .prompt-box { margin-top: 14px; background: var(--surface); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; overflow: hidden; }
+  .prompt-box header { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 16px; background: var(--pill); font-size: 14px; }
+  .prompt-box pre { padding: 14px 16px 18px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14.5px/1.8 inherit; font-family: inherit; }
+  .says { margin: 14px 0; padding: 14px 18px; border: 1px dashed rgba(255,255,255,0.38); border-radius: 12px; }
+  .says figcaption { font-size: 13.5px; color: #a5a5ab; }
+  .says figcaption { margin-top: 8px; line-height: 1.7; }
+  .cushion a { color: #c3e59b; text-underline-offset: 0.2em; }
+  #make-your-own { scroll-margin-top: 72px; }
+  .agree { display: flex; gap: 12px; align-items: flex-start; margin: 22px 0 16px; padding: 14px 16px; background: var(--surface); border-radius: 12px; cursor: pointer; }
+  .agree input { width: 22px; height: 22px; margin-top: 3px; flex-shrink: 0; accent-color: #a9d27c; }
+  .go { display: flex; flex-wrap: wrap; gap: 10px; }
+  .go button { min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 700; background: #a9d27c; color: #16240c; }
+  .go button:hover:not(:disabled) { filter: brightness(1.1); }
+  .go button:disabled { background: var(--pill); color: #85858b; cursor: not-allowed; }
+  .cushion .small { font-size: 14px; color: #a5a5ab; }
+  .cushion [role="status"]:not(:empty) { color: #ffb4a8; }
+</style>
+</head>
+<body class="intro">
+
+<header class="topbar">
+  <a class="brand-title" href="./" aria-label="Your local folder viewer。作品集へ戻る / Back to the archive">Your local folder viewer</a>
+  <nav class="tabs viewing" aria-label="Sort">
+    <button type="button" class="tab" id="tab-top" aria-pressed="false">Top</button>
+    <button type="button" class="tab" id="tab-recent" aria-pressed="true" title="Newest first. Click to reverse">Recent ↓</button>
+  </nav>
+  <div class="search-wrap viewing">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input type="search" id="search-input" placeholder="Name, prompt, date..." autocomplete="off" aria-label="Search videos">
+    <button type="button" class="clear-btn" id="clear-btn" aria-label="Clear search">&times;</button>
+  </div>
+  <span class="count-badge viewing" id="count-badge">0</span>
+  <button type="button" class="tool-pill viewing" id="btn-open-folder"><span class="t" lang="ja">別のフォルダ</span><span class="t" lang="en">Another folder</span></button>
+  <button type="button" class="tool-pill viewing" id="btn-reset-local"><span class="t" lang="ja">終わる</span><span class="t" lang="en">Done</span></button>
+  <div class="langs intro-only" role="group" aria-label="Language / 言語">
+    <button type="button" class="tab" data-set="ja" lang="ja">日本語</button>
+    <button type="button" class="tab" data-set="en" lang="en">English</button>
+  </div>
+  <input type="file" id="input-folder" webkitdirectory directory multiple hidden>
+</header>
+
+<div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+  <div class="drop-box"><span class="t" lang="ja">ここに落とすと開きます</span><span class="t" lang="en">Drop to open</span></div>
+</div>
+
+<article class="cushion intro-only">
+  <h1><span class="t" lang="ja">手元の動画を、Sora2みたいに眺める</span><span class="t" lang="en">Browse your own videos, Sora2-style</span></h1>
+  <p><span class="t" lang="ja">パソコンの中の動画を、サムネイルで並べて見る道具です。このサイトの作品集とは別物です。</span><span class="t" lang="en">A tool for viewing the videos on your computer as a grid of thumbnails. It is separate from the archive on this site.</span></p>
+
+  <h2><span class="t" lang="ja">フォルダを開くと、ブラウザがこう聞いてくることがあります</span><span class="t" lang="en">When you open a folder, your browser may ask you this</span></h2>
+  <figure class="says">
+    <blockquote><span class="t" lang="ja">ファイルをこのサイトにアップロードしますか？ サイトを信頼できる場合にのみ行ってください。</span><span class="t" lang="en">Upload files to this site? Only do this if you trust the site.</span></blockquote>
+    <figcaption><span class="t" lang="ja">Chromeでフォルダを選んだときの例です。文面はブラウザによって違い、ドラッグしたときには出ないこともあります。</span><span class="t" lang="en">An example from choosing a folder in Chrome. The wording differs by browser, and it may not appear when you drag a folder in.</span></figcaption>
+  </figure>
+  <p><span class="t" lang="ja"><strong>動画は送信されません。</strong>選んだファイルをブラウザのメモリで開くだけで、外へ送る処理はありません。あわせて、外部への通信を拒否する設定も入れてあります。タブを閉じると、動画もサムネイルも消えます。残るのは、選んだ言語だけです。</span><span class="t" lang="en"><strong>Your videos are not sent.</strong> The files you choose are only opened in your browser's memory, and nothing here sends them out. The page is also set to refuse outside connections. Close the tab and the videos and thumbnails are gone. Only your language choice is kept.</span></p>
+  <p><span class="t" lang="ja">それでも任せたくなければ、<a href="#make-your-own">下の文</a>をコピーして、LLMに自分用を作らせてください。</span><span class="t" lang="en">If you would still rather not, copy <a href="#make-your-own">the text below</a> and have an LLM make one for you.</span></p>
+
+  <label class="agree"><input type="checkbox" id="agree"><span><span class="t" lang="ja">ブラウザが「アップロード」と出しても、動画は送信されないと理解しました</span><span class="t" lang="en">I understand that my videos are not sent, even if the browser says "upload"</span></span></label>
+  <div class="go">
+    <button type="button" id="btn-start" disabled><span class="t" lang="ja">フォルダを開く</span><span class="t" lang="en">Open a folder</span></button>
+  </div>
+  <p class="small"><span class="t" lang="ja">パソコンでは、チェックのあとならフォルダをドロップしても開けます。</span><span class="t" lang="en">On a computer, you can also drop a folder here once the box is ticked.</span></p>
+  <p role="status" id="status"></p>
+
+  <h2 id="make-your-own"><span class="t" lang="ja">自分用を作るなら、LLMにこう頼む</span><span class="t" lang="en">To make your own, ask an LLM like this</span></h2>
+  <div class="prompt-box">
+    <header><span>Prompt</span><button type="button" class="mini-pill" id="btn-copy-llm">Copy</button></header>
+    <pre class="t" lang="ja">手元のパソコンにある動画フォルダを、Sora2風に眺められるビューワを作ってください。
+
+・index.html 1つだけで動くこと。サーバーも外部ライブラリも使わない
+・フォルダを選ぶか、ドラッグ＆ドロップで読み込む（mp4 / webm / mov）
+・縦長9:16のサムネイルを並べ、画面に見えている分から作る
+・クリックで大きく再生。縦スワイプ、ホイール、上下キーで前後の動画へ移る
+・動画と同じ名前の .txt があればプロンプトとして表示し、検索できるようにする
+・動画は外部に送信しない。CSPで通信を止める
+・1000本でも固まらないこと
+・動画本体は保存しない。サムネイルを残す場合はブラウザの中だけにし、残すことを画面に書く</pre>
+    <pre class="t" lang="en">Build me a viewer for browsing a folder of videos on my own computer, in the style of Sora2.
+
+- A single index.html. No server, no external libraries
+- Load by choosing a folder or by drag and drop (mp4 / webm / mov)
+- A grid of tall 9:16 thumbnails, generated for what's on screen first
+- Click to play large. Vertical swipe, mouse wheel and up/down keys move between videos
+- If a .txt has the same name as a video, show it as the prompt and make it searchable
+- Never send the videos anywhere. Block network access with a CSP
+- Stay responsive with 1,000 videos
+- Never store the videos themselves. If thumbnails are kept, keep them only in the browser and say so on screen</pre>
+  </div>
+</article>
+
+<main class="viewing">
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
+
+<dialog class="player-modal" id="modal">
+  <div class="player-wrap" id="player-wrap">
+    <button type="button" class="back-pill" id="btn-close">Back to search</button>
+    <div class="player-row">
+      <div class="stage-card" id="stage-card">
+        <div id="stage" style="width:100%;height:100%"></div>
+        <div class="prompt-sheet" id="prompt-sheet" aria-hidden="true">
+          <div class="prompt-sheet-head">
+            <span>Prompt</span>
+            <div class="prompt-sheet-actions">
+              <button type="button" class="mini-pill" id="btn-copy-prompt">Copy</button>
+              <button type="button" class="mini-pill" id="btn-close-prompt">Close</button>
+            </div>
+          </div>
+          <div class="prompt-sheet-body" id="modal-prompt"></div>
+        </div>
+      </div>
+
+      <aside class="action-rail" aria-label="Video actions">
+        <button type="button" class="rail-btn" id="btn-like" aria-label="Like">
+          <span class="rail-icon-ring">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>
+          </span>
+          <span id="modal-likes">Like</span>
+        </button>
+
+        <button type="button" class="rail-btn" id="btn-prompt" aria-label="Prompt" aria-pressed="false">
+          <span class="rail-icon-ring">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </span>
+          <span>Prompt</span>
+        </button>
+      </aside>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const grid = document.getElementById("grid");
+  const searchInput = document.getElementById("search-input");
+  const clearBtn = document.getElementById("clear-btn");
+  const countBadge = document.getElementById("count-badge");
+  const tabTop = document.getElementById("tab-top");
+  const tabRecent = document.getElementById("tab-recent");
+  const btnOpenFolder = document.getElementById("btn-open-folder");
+  const btnResetLocal = document.getElementById("btn-reset-local");
+  const inputFolder = document.getElementById("input-folder");
+  const agree = document.getElementById("agree");
+  const btnStart = document.getElementById("btn-start");
+  const statusEl = document.getElementById("status");
+  const isJa = () => document.documentElement.dataset.lang === "ja";
+  const dropOverlay = document.getElementById("drop-overlay");
+
+  const modal = document.getElementById("modal");
+  const playerWrap = document.getElementById("player-wrap");
+  const stageCard = document.getElementById("stage-card");
+  const stage = document.getElementById("stage");
+  const modalPrompt = document.getElementById("modal-prompt");
+  const promptSheet = document.getElementById("prompt-sheet");
+  const btnPrompt = document.getElementById("btn-prompt");
+  const btnCopyPrompt = document.getElementById("btn-copy-prompt");
+  const btnClosePrompt = document.getElementById("btn-close-prompt");
+  const modalLikes = document.getElementById("modal-likes");
+  const btnLike = document.getElementById("btn-like");
+  const btnClose = document.getElementById("btn-close");
+
+  let allVideos = [];
+  let filtered = [];
+  let mode = "recent"; // "recent" | "top"
+  let oldestFirst = false; // Recent をもう一度押すと古い順になる
+  let query = "";
+  let currentIndex = -1;
+  let promptOpen = false;
+  let localObjectUrls = [];
+
+  // ローカル動画サムネ生成（画面に入ったカードだけ最大2並列で軽量抽出）
+  let thumbQueue = [];
+  let thumbActive = 0;
+  const THUMB_CONCURRENCY = 2;
+  let thumbObserver = null;
+
+  function revokeLocalUrls() {
+    thumbQueue = [];
+    if (thumbObserver) {
+      thumbObserver.disconnect();
+      thumbObserver = null;
+    }
+    for (const u of localObjectUrls) {
+      try { URL.revokeObjectURL(u); } catch {}
+    }
+    localObjectUrls = [];
+  }
+
+  function makeLocalThumb(videoItem, imgEl) {
+    return new Promise((resolve) => {
+      if (videoItem._posterUrl) {
+        imgEl.src = videoItem._posterUrl;
+        resolve();
+        return;
+      }
+      const vidUrl = videoItem._videoUrl || URL.createObjectURL(videoItem._file);
+      if (!videoItem._videoUrl) {
+        videoItem._videoUrl = vidUrl;
+        localObjectUrls.push(vidUrl);
+      }
+
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "metadata";
+      let done = false;
+
+      const finish = () => {
+        if (done) return;
+        done = true;
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+        resolve();
+      };
+
+      const timer = setTimeout(finish, 4000);
+
+      v.addEventListener("loadeddata", () => {
+        const targetTime = Number.isFinite(v.duration) && v.duration > 0.6 ? 0.5 : 0;
+        if (targetTime > 0) {
+          v.currentTime = targetTime;
+        } else {
+          capture();
+        }
+      }, { once: true });
+
+      v.addEventListener("seeked", capture, { once: true });
+      v.addEventListener("error", () => { clearTimeout(timer); finish(); }, { once: true });
+
+      function capture() {
+        clearTimeout(timer);
+        try {
+          if (v.videoWidth > 0 && v.videoHeight > 0) {
+            const w = 360;
+            const h = Math.max(1, Math.round((v.videoHeight / v.videoWidth) * w));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(v, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const url = URL.createObjectURL(blob);
+                localObjectUrls.push(url);
+                videoItem._posterUrl = url;
+                imgEl.src = url;
+              }
+              finish();
+            }, "image/jpeg", 0.78);
+            return;
+          }
+        } catch {}
+        finish();
+      }
+
+      v.src = vidUrl;
+    });
+  }
+
+  function pumpThumbQueue() {
+    while (thumbActive < THUMB_CONCURRENCY && thumbQueue.length > 0) {
+      const job = thumbQueue.shift();
+      if (!job.img.isConnected) continue;
+      thumbActive++;
+      if (thumbObserver) thumbObserver.unobserve(job.img);
+      makeLocalThumb(job.item, job.img).finally(() => {
+        thumbActive--;
+        pumpThumbQueue();
+      });
+    }
+  }
+
+  function parseLocalTxt(text) {
+    const meta = { date: "", duration: "", prompt: "" };
+    const parts = text.split(/──\s*Prompt\s*─+/);
+    const header = parts[0] || "";
+    if (parts.length > 1) meta.prompt = parts.slice(1).join("").trim();
+    for (const line of header.split(/\r?\n/)) {
+      const idx = line.indexOf(":");
+      if (idx === -1) continue;
+      const k = line.slice(0, idx).trim().toLowerCase();
+      const val = line.slice(idx + 1).trim();
+      if (k === "date") meta.date = val.slice(0, 40);
+      else if (k === "duration") meta.duration = val.replace(/[^\d.:hms ]/g, "").slice(0, 12);
+    }
+    if (!meta.prompt && parts.length === 1) {
+      meta.prompt = text.trim();
+    }
+    return meta;
+  }
+
+  function baseStem(name) {
+    return name.replace(/\.[^.]+$/, "");
+  }
+
+  async function loadLocalFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const videoRe = /\.(mp4|webm|mov|m4v)$/i;
+    const videoFiles = files.filter((f) => videoRe.test(f.name) || (f.type && f.type.startsWith("video/")));
+    if (videoFiles.length === 0) {
+      if (files.length) statusEl.textContent = isJa() ? "動画が見つかりませんでした。mp4、webm、mov の入ったフォルダを選んでください。" : "No videos found. Choose a folder with mp4, webm or mov files.";
+      return;
+    }
+    statusEl.textContent = "";
+
+    // 同名 .txt があればマップ化
+    const txtMap = new Map();
+    for (const f of files) {
+      if (/\.txt$/i.test(f.name)) {
+        const key = (f.webkitRelativePath || f.name).replace(/\.txt$/i, "");
+        txtMap.set(key, f);
+        txtMap.set(baseStem(f.name), f);
+      }
+    }
+
+    closeModal();
+    revokeLocalUrls();
+
+    const items = await Promise.all(videoFiles.map(async (f) => {
+      const relKey = (f.webkitRelativePath || f.name).replace(/\.[^.]+$/, "");
+      const txtFile = txtMap.get(relKey) || txtMap.get(baseStem(f.name));
+      let meta = { date: "", duration: "", prompt: "" };
+      if (txtFile) {
+        try {
+          meta = parseLocalTxt(await txtFile.text());
+        } catch {}
+      }
+      let dateStr = meta.date;
+      if (!dateStr) {
+        const m = f.name.match(/(\d{4}-\d{2}-\d{2})/);
+        if (m) dateStr = m[1];
+        else if (f.lastModified) {
+          const d = new Date(f.lastModified);
+          dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+      }
+      return {
+        id: baseStem(f.name),
+        filename: f.name,
+        poster: "",
+        date: dateStr,
+        mtime: Math.floor((f.lastModified || 0) / 1000),
+        duration: meta.duration,
+        prompt: meta.prompt,
+        likes: 0,
+        tags: [],
+        _file: f,
+        _videoUrl: "",
+        _posterUrl: "",
+      };
+    }));
+
+    document.body.classList.remove("intro");
+    window.scrollTo(0, 0);
+    allVideos = items;
+    applyFilterAndSort();
+  }
+
+  async function collectDroppedFiles(dataTransfer) {
+    const out = [];
+    const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
+    const entries = items
+      .map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+      .filter(Boolean);
+
+    if (entries.length === 0) {
+      return Array.from(dataTransfer.files || []);
+    }
+
+    async function walk(entry) {
+      if (entry.isFile) {
+        await new Promise((res) => {
+          entry.file((file) => { out.push(file); res(); }, () => res());
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        while (true) {
+          const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
+          if (!batch || batch.length === 0) break;
+          for (const child of batch) await walk(child);
+        }
+      }
+    }
+
+    for (const entry of entries) await walk(entry);
+    return out;
+  }
+
+  // いいねはこの画面を開いている間だけ（ブラウザに残さない）
+  const localLikes = {};
+
+  function getLikes(v) {
+    const base = Number(v.likes) || 0;
+    const extra = Number(localLikes[v.filename]) || 0;
+    return base + extra;
+  }
+
+  function isLiked(v) {
+    return (Number(localLikes[v.filename]) || 0) > 0;
+  }
+
+  function applyFilterAndSort() {
+    const q = query.trim().toLowerCase();
+    filtered = allVideos.filter((v) => {
+      if (!q) return true;
+      const hay = `${v.filename} ${v.prompt || ""} ${v.date || ""} ${v.id || ""} ${(v.tags || []).join(" ")}`.toLowerCase();
+      return q.split(/\s+/).every((token) => hay.includes(token));
+    });
+
+    if (mode === "top") {
+      filtered.sort((a, b) => {
+        const diff = getLikes(b) - getLikes(a);
+        if (diff !== 0) return diff;
+        return (b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0);
+      });
+    } else {
+      const dir = oldestFirst ? -1 : 1;
+      filtered.sort((a, b) => {
+        return dir * ((b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0));
+      });
+    }
+
+    renderGrid();
+  }
+
+  const HEART_SVG = `<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>`;
+
+  function renderGrid() {
+    if (thumbObserver) {
+      thumbObserver.disconnect();
+      thumbObserver = null;
+    }
+    thumbQueue = [];
+
+    countBadge.textContent = query.trim()
+      ? `${filtered.length} / ${allVideos.length}`
+      : `${allVideos.length}`;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-state">${isJa() ? "一致する動画が見つかりません" : "No matching videos"}</div>`;
+      return;
+    }
+
+    // 見えている分だけ作る。通り過ぎた分は順番待ちから外す
+    thumbObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const img = entry.target;
+        if (!entry.isIntersecting) {
+          thumbQueue = thumbQueue.filter((job) => job.img !== img);
+          continue;
+        }
+        const item = img._videoItem;
+        if (item._posterUrl) {
+          if (!img.src) img.src = item._posterUrl;
+          thumbObserver.unobserve(img);
+        } else if (!thumbQueue.some((job) => job.img === img)) {
+          thumbQueue.push({ item, img });
+        }
+      }
+      pumpThumbQueue();
+    }, { rootMargin: "300px 0px" });
+
+    const frag = document.createDocumentFragment();
+    filtered.forEach((v, i) => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", v.prompt ? v.prompt.slice(0, 60) : v.filename);
+
+      const img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      if (v._posterUrl) {
+        img.src = v._posterUrl;
+      } else {
+        img._videoItem = v;
+        thumbObserver.observe(img);
+      }
+      card.appendChild(img);
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      const likes = getLikes(v);
+      const likedCls = isLiked(v) ? " liked" : "";
+      meta.innerHTML = `
+        <span class="heart-chip${likedCls}">${HEART_SVG}<span>${likes}</span></span>
+        ${v.duration ? `<span class="dur-chip">${v.duration}</span>` : ""}
+      `;
+      card.appendChild(meta);
+
+      card.addEventListener("click", () => openModal(i));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal(i);
+        }
+      });
+      frag.appendChild(card);
+    });
+
+    grid.innerHTML = "";
+    grid.appendChild(frag);
+  }
+
+  function setPromptOpen(open) {
+    promptOpen = open;
+    promptSheet.classList.toggle("open", open);
+    promptSheet.setAttribute("aria-hidden", String(!open));
+    btnPrompt.classList.toggle("active", open);
+    btnPrompt.setAttribute("aria-pressed", String(open));
+  }
+
+  function destroyVideo() {
+    const old = stage.querySelector("video");
+    if (old) {
+      old.pause();
+      old.removeAttribute("src");
+      old.load();
+      old.remove();
+    }
+  }
+
+  function openModal(idx, dir = 0) {
+    if (idx < 0 || idx >= filtered.length) return;
+    currentIndex = idx;
+    const v = filtered[idx];
+
+    setPromptOpen(false);
+    destroyVideo();
+
+    stageCard.classList.remove("slide-next", "slide-prev");
+    if (dir > 0) {
+      void stageCard.offsetWidth;
+      stageCard.classList.add("slide-next");
+    } else if (dir < 0) {
+      void stageCard.offsetWidth;
+      stageCard.classList.add("slide-prev");
+    }
+
+    const video = document.createElement("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.preload = "metadata";
+    video.autoplay = true;
+    if (!v._videoUrl) {
+      v._videoUrl = URL.createObjectURL(v._file);
+      localObjectUrls.push(v._videoUrl);
+    }
+    if (v._posterUrl) video.poster = v._posterUrl;
+    video.src = v._videoUrl;
+    stage.appendChild(video);
+
+    modalPrompt.textContent = v.prompt || (isJa() ? "（プロンプトなし）" : "(No prompt)");
+    modalPrompt.classList.toggle("empty", !v.prompt);
+    btnCopyPrompt.textContent = "Copy";
+    updateModalLikeUI(v);
+
+    if (!modal.open) modal.showModal();
+  }
+
+  function stepVideo(delta) {
+    const nextIdx = currentIndex + delta;
+    if (nextIdx >= 0 && nextIdx < filtered.length) {
+      openModal(nextIdx, delta);
+    }
+  }
+
+  function updateModalLikeUI(v) {
+    const n = getLikes(v);
+    modalLikes.textContent = n > 0 ? String(n) : "Like";
+    btnLike.classList.toggle("liked", isLiked(v));
+  }
+
+  function closeModal() {
+    setPromptOpen(false);
+    destroyVideo();
+    if (modal.open) modal.close();
+  }
+
+  tabTop.addEventListener("click", () => {
+    mode = "top";
+    tabTop.setAttribute("aria-pressed", "true");
+    tabRecent.setAttribute("aria-pressed", "false");
+    applyFilterAndSort();
+  });
+
+  tabRecent.addEventListener("click", () => {
+    // Top から戻るときは向きを保ち、表示中にもう一度押すと逆順にする
+    if (mode === "recent") oldestFirst = !oldestFirst;
+    mode = "recent";
+    tabRecent.textContent = oldestFirst ? "Oldest ↑" : "Recent ↓";
+    tabRecent.title = oldestFirst ? "Oldest first. Click to reverse" : "Newest first. Click to reverse";
+    tabRecent.setAttribute("aria-pressed", "true");
+    tabTop.setAttribute("aria-pressed", "false");
+    applyFilterAndSort();
+  });
+
+  let searchTimer = null;
+  searchInput.addEventListener("input", () => {
+    query = searchInput.value;
+    clearBtn.classList.toggle("visible", query.length > 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(applyFilterAndSort, 120);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    query = "";
+    clearBtn.classList.remove("visible");
+    applyFilterAndSort();
+    searchInput.focus();
+  });
+
+  btnLike.addEventListener("click", () => {
+    if (currentIndex < 0) return;
+    const v = filtered[currentIndex];
+    localLikes[v.filename] = (Number(localLikes[v.filename]) || 0) > 0 ? 0 : 1;
+    updateModalLikeUI(v);
+    // 並びを計算し直し、開いている動画の位置を合わせる（再生は止めない）
+    applyFilterAndSort();
+    currentIndex = filtered.indexOf(v);
+  });
+
+  btnPrompt.addEventListener("click", () => setPromptOpen(!promptOpen));
+  btnClosePrompt.addEventListener("click", () => setPromptOpen(false));
+  btnCopyPrompt.addEventListener("click", async () => {
+    if (currentIndex < 0) return;
+    const text = filtered[currentIndex].prompt || "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      btnCopyPrompt.textContent = "Copied!";
+      setTimeout(() => { btnCopyPrompt.textContent = "Copy"; }, 1200);
+    } catch {}
+  });
+
+  btnClose.addEventListener("click", closeModal);
+
+  // マウスホイールで前後動画へ切り替え（Prompt本文スクロール時は除外）
+  let wheelLockUntil = 0;
+  modal.addEventListener("wheel", (e) => {
+    if (!modal.open) return;
+    if (promptOpen && promptSheet.contains(e.target)) return;
+    if (Math.abs(e.deltaY) < 18) return;
+    e.preventDefault();
+    const now = Date.now();
+    if (now < wheelLockUntil) return;
+    wheelLockUntil = now + 380;
+    stepVideo(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+
+  // 縦スワイプで前後動画へ切り替え（Prompt本文スクロール時は除外）
+  let touchStartY = null;
+  let touchStartX = null;
+  modal.addEventListener("touchstart", (e) => {
+    if (!modal.open || e.touches.length !== 1) return;
+    if (promptOpen && promptSheet.contains(e.target)) {
+      touchStartY = null;
+      return;
+    }
+    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  modal.addEventListener("touchend", (e) => {
+    if (!modal.open || touchStartY === null || e.changedTouches.length !== 1) return;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    touchStartY = null;
+    touchStartX = null;
+    if (Math.abs(dy) >= 50 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      // 上スワイプ(dy < 0)で次へ、下スワイプ(dy > 0)で前へ
+      stepVideo(dy < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  playerWrap.addEventListener("click", (e) => {
+    if (e.target === playerWrap) closeModal();
+  });
+  modal.addEventListener("close", () => {
+    setPromptOpen(false);
+    destroyVideo();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!modal.open) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") stepVideo(-1);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") stepVideo(1);
+    if (e.key === "p" || e.key === "P") setPromptOpen(!promptOpen);
+  });
+
+  btnOpenFolder.addEventListener("click", () => {
+    inputFolder.value = "";
+    inputFolder.click();
+  });
+  inputFolder.addEventListener("change", () => loadLocalFiles(inputFolder.files));
+
+  btnStart.addEventListener("click", () => btnOpenFolder.click());
+  function syncAgree() {
+    btnStart.disabled = !agree.checked;
+  }
+  agree.addEventListener("change", syncAgree);
+  syncAgree();
+
+  btnResetLocal.addEventListener("click", () => {
+    closeModal();
+    revokeLocalUrls();
+    allVideos = filtered = [];
+    for (const k of Object.keys(localLikes)) delete localLikes[k];
+    grid.innerHTML = "";
+    searchInput.value = query = "";
+    clearBtn.classList.remove("visible");
+    document.body.classList.add("intro");
+    window.scrollTo(0, 0);
+  });
+
+  const btnCopyLlm = document.getElementById("btn-copy-llm");
+  btnCopyLlm.addEventListener("click", async () => {
+    const pre = document.querySelector(`.prompt-box pre[lang="${isJa() ? "ja" : "en"}"]`);
+    try {
+      await navigator.clipboard.writeText(pre.textContent);
+      btnCopyLlm.textContent = "Copied!";
+      setTimeout(() => { btnCopyLlm.textContent = "Copy"; }, 1200);
+    } catch {
+      getSelection().selectAllChildren(pre);
+    }
+  });
+
+  const langBtns = document.querySelectorAll("[data-set]");
+  function paintLang() {
+    langBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === document.documentElement.dataset.lang)));
+  }
+  langBtns.forEach((b) => b.addEventListener("click", () => {
+    document.documentElement.lang = document.documentElement.dataset.lang = b.dataset.set;
+    statusEl.textContent = "";
+    try { localStorage.setItem("zzz_lang", b.dataset.set); } catch {}
+    paintLang();
+  }));
+  paintLang();
+
+  // 画面全体へのドラッグ＆ドロップ対応（フォルダも複数動画もOK）
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+    dragDepth++;
+    if (agree.checked) dropOverlay.classList.add("visible");
+  });
+  window.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+    e.preventDefault();
+  });
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.classList.remove("visible");
+  });
+  window.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove("visible");
+    if (!e.dataTransfer) return;
+    if (!agree.checked) {
+      statusEl.textContent = isJa() ? "先に、上の確認にチェックを入れてください。" : "Please tick the box above first.";
+      agree.focus();
+      return;
+    }
+    const files = await collectDroppedFiles(e.dataTransfer);
+    await loadLocalFiles(files);
+  });
+
+})();
+</script>
+</body>
+</html>

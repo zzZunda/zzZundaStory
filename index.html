@@ -156,12 +156,6 @@
     white-space: nowrap;
   }
 
-  .local-tools {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
   .tool-pill {
     display: inline-flex;
     align-items: center;
@@ -186,41 +180,6 @@
     background: var(--pill);
     color: var(--text);
     border-color: rgba(255, 255, 255, 0.2);
-  }
-  .tool-pill.reset-local {
-    display: none;
-    background: var(--pill);
-    color: var(--text);
-  }
-  .tool-pill.reset-local.visible { display: inline-flex; }
-
-  .drop-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgba(0, 0, 0, 0.84);
-    backdrop-filter: blur(8px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-  .drop-overlay.visible { display: flex; }
-  .drop-box {
-    border: 2px dashed rgba(255, 255, 255, 0.35);
-    border-radius: 18px;
-    padding: 36px 48px;
-    text-align: center;
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .drop-box span {
-    display: block;
-    margin-top: 6px;
-    font-size: 12.5px;
-    font-weight: 400;
-    color: var(--text-muted);
   }
 
   /* ================= Tight Thumbnail Grid ================= */
@@ -460,6 +419,21 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
+  .share-row { display: flex; gap: 8px; align-items: center; }
+  .share-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #000;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+  .share-row .mini-pill { padding: 9px 16px; font-size: 13px; background: var(--text); color: #111; }
+  .share-row .mini-pill:hover { background: #fff; }
+
   .prompt-sheet-body.empty { color: var(--text-muted); font-style: italic; }
 
   /* Right-side vertical action rail (Sora2 style) */
@@ -527,7 +501,7 @@
   <a class="brand-title" href="profile.html" data-tip="Author's homepage ↑" aria-label="Author's homepage">my Sora2 legacy</a>
   <nav class="tabs" aria-label="Sort">
     <button type="button" class="tab" id="tab-top" aria-pressed="false">Top</button>
-    <button type="button" class="tab" id="tab-recent" aria-pressed="true">Recent</button>
+    <button type="button" class="tab" id="tab-recent" aria-pressed="true" title="Newest first. Click to reverse">Recent ↓</button>
   </nav>
   <div class="search-wrap">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -538,24 +512,13 @@
     <button type="button" class="clear-btn" id="clear-btn" aria-label="Clear search">&times;</button>
   </div>
   <span class="count-badge" id="count-badge">0</span>
-  <div class="local-tools">
-    <button type="button" class="tool-pill" id="btn-open-folder" title="ローカルフォルダを開く（動画ファイルはドラッグ＆ドロップでも可）">
+  <a class="tool-pill" href="viewer.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
       </svg>
-      <span>Your local file viewer</span>
-    </button>
-    <button type="button" class="tool-pill reset-local" id="btn-reset-local" title="元のアーカイブに戻る">Reset</button>
-  </div>
-  <input type="file" id="input-folder" webkitdirectory directory multiple hidden>
+      <span>Your local folder viewer</span>
+  </a>
 </header>
-
-<div class="drop-overlay" id="drop-overlay" aria-hidden="true">
-  <div class="drop-box">
-    Drop folder or video files
-    <span>ブラウザ内のみで表示されます（サーバーには送信されません）</span>
-  </div>
-</div>
 
 <main>
   <section class="grid" id="grid" aria-live="polite"></section>
@@ -577,9 +540,26 @@
           </div>
           <div class="prompt-sheet-body" id="modal-prompt"></div>
         </div>
+        <div class="prompt-sheet" id="share-sheet" aria-hidden="true" inert>
+          <div class="prompt-sheet-head">
+            <span>Share</span>
+            <button type="button" class="mini-pill" id="btn-close-share">Close</button>
+          </div>
+          <div class="share-row">
+            <input type="text" id="share-url" readonly aria-label="Link to this video">
+            <button type="button" class="mini-pill" id="btn-copy-share">Copy</button>
+          </div>
+        </div>
       </div>
 
       <aside class="action-rail" aria-label="Video actions">
+        <button type="button" class="rail-btn" id="btn-share" aria-label="Share" aria-pressed="false">
+          <span class="rail-icon-ring">
+            <svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></svg>
+          </span>
+          <span>Share</span>
+        </button>
+
         <button type="button" class="rail-btn" id="btn-like" aria-label="Like">
           <span class="rail-icon-ring">
             <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>
@@ -607,10 +587,6 @@
   const countBadge = document.getElementById("count-badge");
   const tabTop = document.getElementById("tab-top");
   const tabRecent = document.getElementById("tab-recent");
-  const btnOpenFolder = document.getElementById("btn-open-folder");
-  const btnResetLocal = document.getElementById("btn-reset-local");
-  const inputFolder = document.getElementById("input-folder");
-  const dropOverlay = document.getElementById("drop-overlay");
 
   const modal = document.getElementById("modal");
   const playerWrap = document.getElementById("player-wrap");
@@ -624,233 +600,22 @@
   const modalLikes = document.getElementById("modal-likes");
   const btnLike = document.getElementById("btn-like");
   const btnClose = document.getElementById("btn-close");
+  const btnShare = document.getElementById("btn-share");
+  const shareSheet = document.getElementById("share-sheet");
+  const shareUrl = document.getElementById("share-url");
+  const btnCopyShare = document.getElementById("btn-copy-share");
+  const btnCloseShare = document.getElementById("btn-close-share");
 
-  let archiveVideos = [];
   let allVideos = [];
   let filtered = [];
   let videoBase = "/videos/";
   let posterBase = "posters/";
   let mode = "recent"; // "recent" | "top"
+  let oldestFirst = false; // Recent をもう一度押すと古い順になる
   let query = "";
   let currentIndex = -1;
   let promptOpen = false;
-  let isLocalMode = false;
-  let localObjectUrls = [];
-
-  // ローカル動画サムネ生成（画面に入ったカードだけ最大2並列で軽量抽出）
-  let thumbQueue = [];
-  let thumbActive = 0;
-  const THUMB_CONCURRENCY = 2;
-  let thumbObserver = null;
-
-  function revokeLocalUrls() {
-    thumbQueue = [];
-    if (thumbObserver) {
-      thumbObserver.disconnect();
-      thumbObserver = null;
-    }
-    for (const u of localObjectUrls) {
-      try { URL.revokeObjectURL(u); } catch {}
-    }
-    localObjectUrls = [];
-  }
-
-  function makeLocalThumb(videoItem, imgEl) {
-    return new Promise((resolve) => {
-      if (videoItem._posterUrl) {
-        imgEl.src = videoItem._posterUrl;
-        resolve();
-        return;
-      }
-      const vidUrl = videoItem._videoUrl || URL.createObjectURL(videoItem._file);
-      if (!videoItem._videoUrl) {
-        videoItem._videoUrl = vidUrl;
-        localObjectUrls.push(vidUrl);
-      }
-
-      const v = document.createElement("video");
-      v.muted = true;
-      v.playsInline = true;
-      v.preload = "metadata";
-      let done = false;
-
-      const finish = () => {
-        if (done) return;
-        done = true;
-        v.pause();
-        v.removeAttribute("src");
-        v.load();
-        resolve();
-      };
-
-      const timer = setTimeout(finish, 4000);
-
-      v.addEventListener("loadeddata", () => {
-        const targetTime = Number.isFinite(v.duration) && v.duration > 0.6 ? 0.5 : 0;
-        if (targetTime > 0) {
-          v.currentTime = targetTime;
-        } else {
-          capture();
-        }
-      }, { once: true });
-
-      v.addEventListener("seeked", capture, { once: true });
-      v.addEventListener("error", () => { clearTimeout(timer); finish(); }, { once: true });
-
-      function capture() {
-        clearTimeout(timer);
-        try {
-          if (v.videoWidth > 0 && v.videoHeight > 0) {
-            const w = 360;
-            const h = Math.max(1, Math.round((v.videoHeight / v.videoWidth) * w));
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(v, 0, 0, w, h);
-            canvas.toBlob((blob) => {
-              if (blob) {
-                const url = URL.createObjectURL(blob);
-                localObjectUrls.push(url);
-                videoItem._posterUrl = url;
-                imgEl.src = url;
-              }
-              finish();
-            }, "image/jpeg", 0.78);
-            return;
-          }
-        } catch {}
-        finish();
-      }
-
-      v.src = vidUrl;
-    });
-  }
-
-  function pumpThumbQueue() {
-    while (thumbActive < THUMB_CONCURRENCY && thumbQueue.length > 0) {
-      const job = thumbQueue.shift();
-      if (!job.img.isConnected) continue;
-      thumbActive++;
-      makeLocalThumb(job.item, job.img).finally(() => {
-        thumbActive--;
-        pumpThumbQueue();
-      });
-    }
-  }
-
-  function parseLocalTxt(text) {
-    const meta = { date: "", duration: "", prompt: "" };
-    const parts = text.split(/──\s*Prompt\s*─+/);
-    const header = parts[0] || "";
-    if (parts.length > 1) meta.prompt = parts.slice(1).join("").trim();
-    for (const line of header.split(/\r?\n/)) {
-      const idx = line.indexOf(":");
-      if (idx === -1) continue;
-      const k = line.slice(0, idx).trim().toLowerCase();
-      const val = line.slice(idx + 1).trim();
-      if (k === "date") meta.date = val;
-      else if (k === "duration") meta.duration = val;
-    }
-    if (!meta.prompt && parts.length === 1) {
-      meta.prompt = text.trim();
-    }
-    return meta;
-  }
-
-  function baseStem(name) {
-    return name.replace(/\.[^.]+$/, "");
-  }
-
-  async function loadLocalFiles(fileList) {
-    const files = Array.from(fileList || []);
-    const videoRe = /\.(mp4|webm|mov|m4v)$/i;
-    const videoFiles = files.filter((f) => videoRe.test(f.name) || (f.type && f.type.startsWith("video/")));
-    if (videoFiles.length === 0) return;
-
-    // 同名 .txt があればマップ化
-    const txtMap = new Map();
-    for (const f of files) {
-      if (/\.txt$/i.test(f.name)) {
-        const key = (f.webkitRelativePath || f.name).replace(/\.txt$/i, "");
-        txtMap.set(key, f);
-        txtMap.set(baseStem(f.name), f);
-      }
-    }
-
-    closeModal();
-    revokeLocalUrls();
-
-    const items = await Promise.all(videoFiles.map(async (f) => {
-      const relKey = (f.webkitRelativePath || f.name).replace(/\.[^.]+$/, "");
-      const txtFile = txtMap.get(relKey) || txtMap.get(baseStem(f.name));
-      let meta = { date: "", duration: "", prompt: "" };
-      if (txtFile) {
-        try {
-          meta = parseLocalTxt(await txtFile.text());
-        } catch {}
-      }
-      let dateStr = meta.date;
-      if (!dateStr) {
-        const m = f.name.match(/(\d{4}-\d{2}-\d{2})/);
-        if (m) dateStr = m[1];
-        else if (f.lastModified) {
-          const d = new Date(f.lastModified);
-          dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        }
-      }
-      return {
-        id: baseStem(f.name),
-        filename: f.name,
-        poster: "",
-        date: dateStr,
-        mtime: Math.floor((f.lastModified || 0) / 1000),
-        duration: meta.duration,
-        prompt: meta.prompt,
-        likes: 0,
-        tags: [],
-        _isLocal: true,
-        _file: f,
-        _videoUrl: "",
-        _posterUrl: "",
-      };
-    }));
-
-    isLocalMode = true;
-    btnResetLocal.classList.add("visible");
-    allVideos = items;
-    applyFilterAndSort();
-  }
-
-  async function collectDroppedFiles(dataTransfer) {
-    const out = [];
-    const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
-    const entries = items
-      .map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
-      .filter(Boolean);
-
-    if (entries.length === 0) {
-      return Array.from(dataTransfer.files || []);
-    }
-
-    async function walk(entry) {
-      if (entry.isFile) {
-        await new Promise((res) => {
-          entry.file((file) => { out.push(file); res(); }, () => res());
-        });
-      } else if (entry.isDirectory) {
-        const reader = entry.createReader();
-        while (true) {
-          const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
-          if (!batch || batch.length === 0) break;
-          for (const child of batch) await walk(child);
-        }
-      }
-    }
-
-    for (const entry of entries) await walk(entry);
-    return out;
-  }
+  let shareOpen = false;
 
   function loadLocalLikes() {
     try {
@@ -892,8 +657,9 @@
         return (b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0);
       });
     } else {
+      const dir = oldestFirst ? -1 : 1;
       filtered.sort((a, b) => {
-        return (b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0);
+        return dir * ((b.date || "").localeCompare(a.date || "") || (b.mtime || 0) - (a.mtime || 0));
       });
     }
 
@@ -903,12 +669,6 @@
   const HEART_SVG = `<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1.1 8.1 3 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.2 0 5.1 3.1 3.7 6.3-2 4.4-9.5 9.2-9.5 9.2Z"/></svg>`;
 
   function renderGrid() {
-    if (thumbObserver) {
-      thumbObserver.disconnect();
-      thumbObserver = null;
-    }
-    thumbQueue = [];
-
     countBadge.textContent = query.trim()
       ? `${filtered.length} / ${allVideos.length}`
       : `${allVideos.length}`;
@@ -916,24 +676,6 @@
     if (filtered.length === 0) {
       grid.innerHTML = `<div class="empty-state">一致する動画が見つかりません</div>`;
       return;
-    }
-
-    if (isLocalMode && "IntersectionObserver" in window) {
-      thumbObserver = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const img = entry.target;
-          thumbObserver.unobserve(img);
-          const item = img._videoItem;
-          if (!item) continue;
-          if (item._posterUrl) {
-            img.src = item._posterUrl;
-          } else {
-            thumbQueue.push({ item, img });
-            pumpThumbQueue();
-          }
-        }
-      }, { rootMargin: "300px 0px" });
     }
 
     const frag = document.createDocumentFragment();
@@ -944,21 +686,7 @@
       card.setAttribute("role", "button");
       card.setAttribute("aria-label", v.prompt ? v.prompt.slice(0, 60) : v.filename);
 
-      if (v._isLocal) {
-        const img = document.createElement("img");
-        img.alt = "";
-        img.decoding = "async";
-        if (v._posterUrl) {
-          img.src = v._posterUrl;
-        } else if (thumbObserver) {
-          img._videoItem = v;
-          thumbObserver.observe(img);
-        } else {
-          thumbQueue.push({ item: v, img });
-          pumpThumbQueue();
-        }
-        card.appendChild(img);
-      } else if (v.poster) {
+      if (v.poster) {
         const img = document.createElement("img");
         img.src = posterBase + encodeURIComponent(v.poster);
         img.alt = "";
@@ -991,7 +719,41 @@
     grid.appendChild(frag);
   }
 
+  // 共有: 動画ごとのURL（末尾の #動画ID で、その動画が直接開く）
+  function setShareOpen(open) {
+    if (open) {
+      setPromptOpen(false);
+      shareUrl.value = location.origin + location.pathname + "#" + encodeURIComponent(filtered[currentIndex].id);
+      btnCopyShare.textContent = "Copy";
+    }
+    shareOpen = open;
+    shareSheet.classList.toggle("open", open);
+    shareSheet.setAttribute("aria-hidden", String(!open));
+    shareSheet.inert = !open;
+    btnShare.classList.toggle("active", open);
+    btnShare.setAttribute("aria-pressed", String(open));
+    if (open) shareUrl.select();
+  }
+
+  function clearHash() {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  function openFromHash() {
+    let id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+    const v = id && allVideos.find((x) => x.id === id);
+    if (!v) return;
+    if (!filtered.includes(v)) {
+      searchInput.value = query = "";
+      clearBtn.classList.remove("visible");
+      applyFilterAndSort();
+    }
+    openModal(filtered.indexOf(v));
+  }
+
   function setPromptOpen(open) {
+    if (open) setShareOpen(false);
     promptOpen = open;
     promptSheet.classList.toggle("open", open);
     promptSheet.setAttribute("aria-hidden", String(!open));
@@ -1015,6 +777,7 @@
     const v = filtered[idx];
 
     setPromptOpen(false);
+    setShareOpen(false);
     destroyVideo();
 
     stageCard.classList.remove("slide-next", "slide-prev");
@@ -1032,17 +795,8 @@
     video.loop = true;
     video.preload = "metadata";
     video.autoplay = true;
-    if (v._isLocal) {
-      if (!v._videoUrl) {
-        v._videoUrl = URL.createObjectURL(v._file);
-        localObjectUrls.push(v._videoUrl);
-      }
-      if (v._posterUrl) video.poster = v._posterUrl;
-      video.src = v._videoUrl;
-    } else {
-      if (v.poster) video.poster = posterBase + encodeURIComponent(v.poster);
-      video.src = videoBase + encodeURIComponent(v.filename);
-    }
+    if (v.poster) video.poster = posterBase + encodeURIComponent(v.poster);
+    video.src = videoBase + encodeURIComponent(v.filename);
     stage.appendChild(video);
 
     modalPrompt.textContent = v.prompt || "（プロンプトなし）";
@@ -1056,6 +810,7 @@
   function stepVideo(delta) {
     const nextIdx = currentIndex + delta;
     if (nextIdx >= 0 && nextIdx < filtered.length) {
+      clearHash();
       openModal(nextIdx, delta);
     }
   }
@@ -1080,7 +835,11 @@
   });
 
   tabRecent.addEventListener("click", () => {
+    // Top から戻るときは向きを保ち、表示中にもう一度押すと逆順にする
+    if (mode === "recent") oldestFirst = !oldestFirst;
     mode = "recent";
+    tabRecent.textContent = oldestFirst ? "Oldest ↑" : "Recent ↓";
+    tabRecent.title = oldestFirst ? "Oldest first. Click to reverse" : "Newest first. Click to reverse";
     tabRecent.setAttribute("aria-pressed", "true");
     tabTop.setAttribute("aria-pressed", "false");
     applyFilterAndSort();
@@ -1108,8 +867,23 @@
     localLikes[v.filename] = (Number(localLikes[v.filename]) || 0) > 0 ? 0 : 1;
     saveLocalLikes();
     updateModalLikeUI(v);
-    renderGrid();
+    // 並びを計算し直し、開いている動画の位置を合わせる（再生は止めない）
+    applyFilterAndSort();
+    currentIndex = filtered.indexOf(v);
   });
+
+  btnShare.addEventListener("click", () => setShareOpen(!shareOpen));
+  btnCloseShare.addEventListener("click", () => setShareOpen(false));
+  btnCopyShare.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl.value);
+      btnCopyShare.textContent = "Copied!";
+      setTimeout(() => { btnCopyShare.textContent = "Copy"; }, 1200);
+    } catch {
+      shareUrl.select();
+    }
+  });
+  window.addEventListener("hashchange", openFromHash);
 
   btnPrompt.addEventListener("click", () => setPromptOpen(!promptOpen));
   btnClosePrompt.addEventListener("click", () => setPromptOpen(false));
@@ -1169,54 +943,16 @@
   });
   modal.addEventListener("close", () => {
     setPromptOpen(false);
+    setShareOpen(false);
+    clearHash();
     destroyVideo();
   });
 
   document.addEventListener("keydown", (e) => {
-    if (!modal.open) return;
+    if (!modal.open || e.target === shareUrl) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowUp") stepVideo(-1);
     if (e.key === "ArrowRight" || e.key === "ArrowDown") stepVideo(1);
     if (e.key === "p" || e.key === "P") setPromptOpen(!promptOpen);
-  });
-
-  btnOpenFolder.addEventListener("click", () => {
-    inputFolder.value = "";
-    inputFolder.click();
-  });
-  inputFolder.addEventListener("change", () => loadLocalFiles(inputFolder.files));
-
-  btnResetLocal.addEventListener("click", () => {
-    closeModal();
-    revokeLocalUrls();
-    isLocalMode = false;
-    btnResetLocal.classList.remove("visible");
-    allVideos = archiveVideos;
-    applyFilterAndSort();
-  });
-
-  // 画面全体へのドラッグ＆ドロップ対応（フォルダも複数動画もOK）
-  let dragDepth = 0;
-  window.addEventListener("dragenter", (e) => {
-    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
-    e.preventDefault();
-    dragDepth++;
-    dropOverlay.classList.add("visible");
-  });
-  window.addEventListener("dragover", (e) => {
-    if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
-    e.preventDefault();
-  });
-  window.addEventListener("dragleave", () => {
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) dropOverlay.classList.remove("visible");
-  });
-  window.addEventListener("drop", async (e) => {
-    e.preventDefault();
-    dragDepth = 0;
-    dropOverlay.classList.remove("visible");
-    if (!e.dataTransfer) return;
-    const files = await collectDroppedFiles(e.dataTransfer);
-    await loadLocalFiles(files);
   });
 
   async function init() {
@@ -1226,11 +962,11 @@
       const data = await res.json();
       videoBase = data.videoBase || "/videos/";
       posterBase = data.posterBase || "posters/";
-      archiveVideos = data.videos || [];
-      allVideos = archiveVideos;
+      allVideos = data.videos || [];
       applyFilterAndSort();
+      openFromHash();
     } catch (err) {
-      grid.innerHTML = `<div class="empty-state">videos.json を読み込めませんでした。<br>右上の「Folder」「Files」またはドラッグ＆ドロップでローカル動画を開けます。</div>`;
+      grid.innerHTML = `<div class="empty-state">動画の一覧を読み込めませんでした。<br>時間をおいて再読み込みしてください。</div>`;
     }
   }
 
